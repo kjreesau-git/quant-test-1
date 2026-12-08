@@ -1,0 +1,256 @@
+# CHAPTER 1 — TERMINAL AND SHELL
+# ================================================================
+
+# We begin by understanding our existing computer environment.
+
+echo $SHELL                      # Identify the configured shell (Zsh)
+pwd                              # Find out which directory we are in
+ls                               # See what files and folders exist there
+ls -la                           # Include hidden files and file permissions
+
+# We learn how to navigate the file system.
+
+cd ..                            # Move one directory upwards
+cd /                             # Navigate to the root of the file system
+cd ~                             # Return to our home directory
+cd Desktop                       # Navigate into the Desktop directory
+cd ~                             # Return to our home directory
+
+# Next, we investigate how the shell locates installed software.
+
+echo $PATH                       # Display directories searched for executables
+which python                     # Identify which Python installation is used
+
+# We discover that Anaconda is currently managing our Python environment.
+# Before dealing with that, we learn how environment variables work.
+
+export PROJECT_NAME="bond-setup-rag"  # Define a temporary environment variable
+echo $PROJECT_NAME                   # Verify the value we assigned
+
+# Now that we understand navigation, we create a dedicated workspace
+# for our RAG application, independent of our other projects.
+
+cd ~                             # Return to our home directory
+mkdir -p Projects                # Create a directory for development projects
+cd Projects                      # Enter the Projects directory
+mkdir bond-setup-rag             # Create our RAG project directory
+cd bond-setup-rag                # Enter our newly created project
+pwd                              # Verify that we are in the correct location
+ls -la                           # Inspect the contents of our project
+
+# Before building the application, we learn how to manipulate files
+# directly from the Terminal without relying on Finder.
+
+touch practice.txt               # Create an empty practice file
+echo "Bond Setup Assistant" > practice.txt  # Write text into the file
+cat practice.txt                 # Read the contents of the file
+cp practice.txt backup.txt       # Create a copy of the file
+mv backup.txt renamed.txt        # Rename the copied file
+rm renamed.txt                   # Delete the renamed file
+rm practice.txt                  # Delete the original practice file
+ls -la ~/Projects                # Inspect our parent development directory
+
+# We then explore processes, because our future AI application,
+# database and API server will all run as processes.
+
+sleep 60                         # Launch a process that waits for 60 seconds
+
+# Press Control + C to interrupt the running process.
+
+ps                               # Inspect processes associated with Terminal
+top                              # Monitor running processes and resource usage
+
+# Press q to exit the process monitor.
+
+clear                            # Clear the Terminal display
+
+# We now deactivate Anaconda's base environment so that it does not
+# unintentionally interfere with our new project's Python environment.
+
+conda deactivate                 # Deactivate the existing Conda environment
+which python3                    # Identify Python outside the Conda environment
+echo $PATH                       # Examine how our executable search path changed
+
+# Finally, we verify that our initial development workspace is ready.
+
+cd ~/Projects/bond-setup-rag      # Return to our dedicated project
+pwd                              # Confirm our physical project location
+ls -la                           # Confirm that the directory is empty
+echo $SHELL                      # Confirm that Zsh remains our configured shell
+
+# At this point, we have an empty project directory and understand
+# how to interact with our operating system through the Terminal.
+
+
+# CHAPTER 2 — GIT AND VERSION CONTROL
+# ================================================================
+
+# We now want to transform our ordinary project directory into a
+# version-controlled software project. This will allow us to record
+# changes, develop features independently and collaborate with others.
+
+git --version                    # Check whether Git is already installed
+
+# If Git is unavailable, install Apple's developer tools:
+# xcode-select --install         # Install developer tools, including Git
+
+which git                        # Identify the location of the Git executable
+
+# With Git available, we initialise version control inside our project.
+
+cd ~/Projects/bond-setup-rag      # Enter our existing project directory
+git init -b main                 # Initialise a repository with a main branch
+ls -la                           # Verify that Git created a hidden .git folder
+ls -la .git                      # Inspect Git's internal repository structure
+
+# Git needs to know who is making changes to the application.
+# We therefore configure our identity for this repository specifically.
+
+git config user.name "Jashveer Reesaul"  # Configure the commit author's name
+git config user.email "YOUR_EMAIL"      # Configure the commit author's email
+git config user.name                    # Verify the configured name
+git config user.email                   # Verify the configured email
+
+# Our repository currently contains no application files.
+# We begin by creating a README describing the purpose of our project.
+
+echo "# Bond Setup RAG Assistant" > README.md  # Create project documentation
+cat README.md                    # Verify the contents of the README
+git status                       # Observe that README.md is untracked
+
+# Before recording our first version, we establish exclusion rules.
+# We do not want passwords, private documents, virtual environments
+# or automatically generated files to become part of our Git history.
+
+cat > .gitignore <<'EOF'
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.DS_Store
+data/private/
+EOF
+
+# The preceding command creates a .gitignore file containing:
+# .venv/         — Python virtual environment
+# .env           — Sensitive configuration and API keys
+# __pycache__/   — Automatically generated Python cache
+# .pytest_cache/ — Automatically generated testing cache
+# .DS_Store      — macOS directory metadata
+# data/private/  — Private application documents
+
+cat .gitignore                   # Verify our exclusion rules
+git status                       # Inspect the current state of our repository
+
+# We are now ready to record our first version.
+# Git requires us to stage files before committing them.
+
+git add README.md .gitignore     # Select both files for the next commit
+git status                       # Verify that both files are staged
+
+git commit -m "Initialize bond setup RAG project"
+                                 # Record the initial version of our project
+
+git log --oneline                # Inspect our recorded commit history
+git status                       # Confirm there are no outstanding changes
+
+# Our project now has its first recorded version.
+# Let's modify the README to demonstrate how Git tracks changes.
+
+echo "A RAG application for fixed-income security setup." >> README.md
+                                 # Append a description to our documentation
+
+git diff                         # Compare modified files against staged versions
+git add README.md                # Stage the modified documentation
+
+git commit -m "Describe application purpose"
+                                 # Record the second version of our project
+
+git log --oneline                # Verify that both commits exist
+
+# In a corporate environment, developers typically implement new
+# functionality on separate branches rather than directly on main.
+# We simulate that workflow by creating our first feature branch.
+
+git switch -c feature/project-description
+                                 # Create and switch to a new feature branch
+
+git branch                       # List branches and identify the active branch
+
+# We make a change while working independently on the feature branch.
+
+echo "The assistant will provide documentation-based recommendations." >> README.md
+                                 # Extend the documentation on our feature branch
+
+git add README.md                # Stage the changes made on the feature branch
+
+git commit -m "Add assistant functionality description"
+                                 # Record the feature branch's changes
+
+# The feature is now committed, but it has not yet been integrated
+# into our main development branch.
+
+git switch main                  # Return to the main branch
+cat README.md                    # Observe that the feature change is absent
+
+# We integrate the completed feature into our main branch.
+
+git merge feature/project-description
+                                 # Integrate the feature branch into main
+
+cat README.md                    # Confirm that the feature change is present
+
+git branch -d feature/project-description
+                                 # Delete the successfully merged feature branch
+
+# We have now experienced the fundamental software development cycle:
+# create a branch, make changes, stage, commit and merge.
+
+# Finally, we verify the overall state of our development project.
+
+pwd                              # Confirm our project location
+ls -la                           # Inspect the project files and hidden folders
+git status                       # Confirm that the working tree is clean
+git branch                       # Confirm that main is our remaining branch
+git log --oneline --graph --all  # Visualise our complete commit history
+
+
+# ADDITIONAL GIT COMMANDS — FOR FUTURE CORPORATE USE
+# ================================================================
+# These commands have been introduced conceptually but have not
+# been executed. We have not established a remote repository yet.
+
+# git clone <url>                # Download an existing remote repository
+# git remote -v                  # Identify connected remote repositories
+# git fetch                      # Retrieve remote changes without integrating
+# git pull                       # Retrieve and integrate remote changes
+# git push                       # Upload local commits to a remote repository
+# git diff --staged              # Inspect changes staged for the next commit
+# git restore <file>             # Restore a file, discarding unstaged changes
+# git revert <commit>            # Record a new commit reversing an earlier one
+
+
+# CURRENT PROJECT STATE
+# ================================================================
+#
+# bond-setup-rag/
+# ├── .git/          Internal version control infrastructure
+# ├── .gitignore     Rules governing which files Git should ignore
+# └── README.md      Documentation describing our application
+#
+# We have established:
+#
+# 1. An understanding of the Terminal and operating system.
+# 2. A dedicated development workspace.
+# 3. An understanding of PATH and environment variables.
+# 4. A locally configured Git repository.
+# 5. A version history containing three commits.
+# 6. An understanding of branches, staging and merging.
+#
+# We have not yet introduced Python application code, AI libraries,
+# databases, embeddings or LLMs.
+#
+# Everything we have done so far establishes the engineering
+# foundation upon which our RAG application will be built.
+#
+# NEXT CHAPTER: VS CODE — INTEGRATED DEVELOPMENT ENVIRONMENT

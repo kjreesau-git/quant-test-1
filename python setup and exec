@@ -1,0 +1,327 @@
+# CHAPTER 4 — PYTHON INTERPRETER AND EXECUTION ARCHITECTURE
+# =================================================================
+
+# We have established our project directory, Git repository and
+# VS Code development environment.
+#
+# We now need the runtime responsible for executing our application.
+# Before installing Python, we investigate our existing infrastructure.
+
+which python3                    # Locate the default Python interpreter
+python3 --version                # Identify the default Python version
+which -a python3                 # List Python executables available through PATH
+
+# Our existing Python version was 3.9.6, but we have selected Python
+# 3.12 for compatibility with our chosen AI engineering stack.
+# We check whether this version is already installed.
+
+python3.12 --version             # Check whether Python 3.12 is accessible
+
+# Zsh returned "command not found", meaning it could not locate
+# the Python 3.12 executable through PATH.
+#
+# Rather than manually downloading Python and its dependencies,
+# we use Homebrew, our macOS system-level package manager.
+
+brew --version                   # Verify that Homebrew is installed
+which brew                       # Locate the Homebrew executable
+
+# Homebrew is installed at /opt/homebrew/bin/brew.
+# We can therefore use it to install our chosen Python version.
+
+brew install python@3.12         # Install Python 3.12 and its dependencies
+
+# During installation, Homebrew automatically installed dependencies:
+#
+# mpdecimal       — High-precision decimal arithmetic
+# ca-certificates — Trusted certificates for secure connections
+# openssl@3       — Encryption and secure network communication
+#
+# Some dependencies were installed using precompiled packages (bottles),
+# while OpenSSL was compiled from source using make.
+#
+# This demonstrates how a package manager resolves dependencies
+# without requiring us to install each component manually.
+
+python3.12 --version             # Verify the newly installed Python version
+which python3.12                 # Locate the newly installed executable
+
+# Our actual results:
+#
+# Python 3.12.16
+# /opt/homebrew/bin/python3.12
+#
+# Our existing Apple and Anaconda Python installations remain intact.
+
+
+# PART 2 — UNDERSTANDING PYTHON EXECUTION
+# =================================================================
+
+# Until now, we have been interacting with Zsh, which interprets
+# operating system commands.
+#
+# We now launch Python as an interactive process.
+
+python3.12                       # Launch the interactive Python interpreter
+
+# Our prompt changes from % to >>>.
+# This means Python, rather than Zsh, is interpreting our inputs.
+#
+# Inside the Python interpreter, we executed:
+#
+# >>> 2 + 3                      # Evaluate an arithmetic expression
+# 5
+#
+# >>> print(55 + 4)              # Calculate and display a result
+# 59
+#
+# >>> a                          # Attempt to retrieve an undefined variable
+# NameError: name 'a' is not defined
+#
+# This error demonstrates that Python cannot retrieve a variable
+# that has not been defined in the current runtime.
+
+
+# PART 3 — INVESTIGATING THE PYTHON RUNTIME
+# =================================================================
+
+# While inside the Python interpreter, we imported three modules
+# belonging to Python's standard library.
+#
+# These modules are included with Python and do not require
+# installation through an external package manager.
+#
+# >>> import sys                 # Access Python interpreter information
+# >>> import os                  # Interact with the operating system
+# >>> import platform            # Retrieve system and hardware information
+#
+# >>> print("Bond Setup RAG Assistant")
+# Display the name of our application.
+#
+# >>> print("Python executable:", sys.executable)
+# Identify the interpreter actually executing our instructions.
+#
+# Result: /opt/homebrew/opt/python@3.12/bin/python3.12
+#
+# >>> print("Python version:", sys.version)
+# Display detailed version and compiler information.
+#
+# Result: Python 3.12.16, compiled using Clang 16.0.0
+#
+# >>> print("Working directory:", os.getcwd())
+# Identify the working directory of the running Python process.
+#
+# Result: /Users/jashveerreesaul/Projects/bond-setup-rag
+#
+# >>> print("Operating system:", platform.system())
+# Identify the underlying operating system.
+#
+# Result: Darwin (the foundation of macOS)
+#
+# >>> print("Processor architecture:", platform.machine())
+# Identify the processor architecture.
+#
+# Result: arm64 (Apple Silicon)
+
+
+# PART 4 — UNDERSTANDING SHELL VS PYTHON COMMANDS
+# =================================================================
+
+# We attempted to execute the following command while still inside
+# the interactive Python interpreter:
+#
+# >>> python3.12 hello.py
+# SyntaxError: invalid syntax
+#
+# This happened because python3.12 hello.py is a shell command,
+# not a valid Python instruction.
+#
+# The distinction is:
+#
+# Zsh prompt (%)     — Accepts operating system commands
+# Python prompt (>>>) — Accepts Python instructions
+#
+# To return to Zsh, execute the following inside Python:
+#
+# >>> exit()                     # Terminate the interactive Python process
+#
+# Our prompt should return to %, indicating that Zsh is once again
+# responsible for interpreting our commands.
+
+
+# PART 5 — SCRIPT-BASED EXECUTION
+# =================================================================
+
+# Interactive Python is useful for experimentation, but instructions
+# entered interactively are not automatically saved as source files.
+#
+# For our RAG application, we need persistent Python source code
+# that can be edited, executed, tested and tracked through Git.
+#
+# We therefore open VS Code and create a file named hello.py
+# inside our bond-setup-rag project directory.
+#
+# Inside hello.py, we write the following Python code:
+#
+# import sys
+# import os
+# import platform
+#
+# print("Bond Setup RAG Assistant")
+# print("Python executable:", sys.executable)
+# print("Python version:", sys.version)
+# print("Working directory:", os.getcwd())
+# print("Operating system:", platform.system())
+# print("Processor architecture:", platform.machine())
+#
+# Save the file using Command + S.
+#
+# We can now execute the complete file from Zsh.
+
+python3.12 hello.py               # Execute the saved Python source file
+
+# Python reads the source file, compiles its instructions into bytecode
+# and executes them through the Python virtual machine.
+#
+# Unlike interactive execution, Python automatically returns control
+# to Zsh once the program finishes.
+
+
+# PART 6 — ADDITIONAL PYTHON EXECUTION METHODS
+# =================================================================
+
+# Python also allows us to execute individual instructions without
+# creating a source file.
+
+python3.12 -c "print(2 + 3)"      # Execute a Python instruction directly
+
+# The -c option tells Python to interpret the supplied string as code.
+#
+# Python can also execute modules directly.
+
+python3.12 -m sysconfig           # Execute the sysconfig standard library module
+
+# The -m option will become particularly important when we create
+# virtual environments and install Python libraries.
+
+
+# PART 7 — PYTHON MODULE SEARCH PATH
+# =================================================================
+
+# Earlier, we learned that Zsh uses PATH to locate executables.
+# Python has a separate search mechanism for imported modules.
+
+echo $PATH                       # Inspect shell executable search directories
+
+python3.12 -c "import sys; print('\n'.join(sys.path))"
+                                 # Inspect Python's module search directories
+
+# The distinction is fundamental:
+#
+# PATH:
+#   Used by Zsh to locate executable programs.
+#   Example: locating the python3.12 executable.
+#   Typical error: command not found.
+#
+# sys.path:
+#   Used by Python to locate imported modules.
+#   Example: locating the NumPy library.
+#   Typical error: ModuleNotFoundError.
+#
+# A functioning Python interpreter does not necessarily mean that
+# every Python library is available to that interpreter.
+
+
+# PART 8 — CONFIGURING VS CODE
+# =================================================================
+
+# Our Mac now contains multiple Python installations.
+# We must explicitly tell VS Code which interpreter to use.
+#
+# Inside VS Code:
+#
+# 1. Press Command + Shift + P.
+# 2. Select "Python: Select Interpreter".
+# 3. Select /opt/homebrew/bin/python3.12.
+# 4. Open hello.py.
+# 5. Click the Run Python File button.
+#
+# Compare the reported interpreter against the Terminal output.
+
+python3.12 hello.py               # Execute using our chosen shell interpreter
+
+# Both execution methods should resolve to the same underlying
+# Python installation.
+#
+# This establishes consistency between our editor and our runtime.
+
+
+# PART 9 — RECORDING OUR PROGRESS IN GIT
+# =================================================================
+
+# Once hello.py has been created, saved and successfully executed,
+# we record our first Python source file in our repository.
+
+git status                       # Inspect new and modified project files
+git add hello.py                 # Stage our Python diagnostic program
+git commit -m "Establish Python runtime diagnostics"
+                                 # Record our Python infrastructure milestone
+
+git log --oneline                # Inspect the recorded development history
+git status                       # Verify the working tree is clean
+
+
+# CURRENT INFRASTRUCTURE
+# =================================================================
+#
+# macOS
+#   └── Operating system providing hardware and system resources
+#
+# Zsh
+#   └── Shell responsible for interpreting operating system commands
+#
+# Homebrew
+#   └── Package manager responsible for installing system-level software
+#
+# Git
+#   └── Version control system responsible for recording code changes
+#
+# VS Code
+#   └── Development interface responsible for editing and debugging
+#
+# Python 3.12.16
+#   └── Runtime responsible for executing our application code
+#
+#
+# CURRENT PROJECT STRUCTURE — AFTER COMPLETING THE ABOVE
+# =================================================================
+#
+# bond-setup-rag/
+# ├── .git/          Version control infrastructure
+# ├── .gitignore     Version control exclusion rules
+# ├── README.md      Application documentation
+# └── hello.py       Python runtime diagnostic program
+#
+#
+# CURRENT PROGRESS
+# =================================================================
+#
+# COMPLETED:
+# - Installed Python 3.12 through Homebrew.
+# - Verified interpreter version and executable location.
+# - Executed Python interactively.
+# - Investigated Python runtime and operating system information.
+# - Understood the distinction between Python and shell instructions.
+#
+# REMAINING:
+# - Create and execute hello.py as a persistent source file.
+# - Inspect Python's module search path.
+# - Configure the VS Code interpreter.
+# - Commit our Python source file.
+# - Complete the practical debugging exercise.
+#
+# We have not yet installed external Python libraries or created
+# an isolated Python environment.
+#
+# NEXT CHAPTER: VIRTUAL ENVIRONMENTS (venv)
+# =================================================================

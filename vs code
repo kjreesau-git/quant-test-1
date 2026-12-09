@@ -1,0 +1,70 @@
+# CHAPTER 3 — VISUAL STUDIO CODE
+# ================================================================
+
+# We already have a dedicated project directory and a functioning
+# Git repository. We now introduce our development interface.
+
+code --version                   # Check whether VS Code CLI is available
+
+# If unavailable, install VS Code from Microsoft's official website.
+#
+# Inside VS Code, open the Command Palette (Cmd + Shift + P).
+# Execute: Shell Command: Install 'code' command in PATH
+# Restart Terminal.
+
+which code                       # Locate the VS Code executable
+code --version                   # Verify VS Code installation
+
+# We now open our existing project as a development workspace.
+
+cd ~/Projects/bond-setup-rag      # Navigate to our project directory
+code .                           # Open the entire project in VS Code
+
+# From this point, commands can be executed in VS Code's integrated
+# terminal instead of the separate macOS Terminal application.
+
+pwd                              # Verify our working directory
+echo $SHELL                      # Verify our configured shell
+git status                       # Verify Git repository accessibility
+
+# If Conda's base environment has automatically activated:
+# conda deactivate               # Deactivate the Conda environment
+
+# Next, we extend VS Code's capabilities to support Python.
+# These extensions do not install Python itself.
+
+code --install-extension ms-python.python
+                                 # Install Microsoft's Python extension
+
+code --install-extension ms-python.debugpy
+                                 # Install Microsoft's Python debugger
+
+code --list-extensions           # Verify installed extensions
+
+# We now modify README.md through VS Code's graphical editor.
+#
+# We append:
+# Development environment: Visual Studio Code.
+#
+# We save the file and open the Source Control panel.
+# We inspect our modification, stage it and commit it through VS Code.
+#
+# Equivalent Terminal commands would be:
+# git diff
+# git add README.md
+# git commit -m "Document development environment"
+#
+# We do not need to repeat these commands if we have already committed
+# the changes through VS Code's graphical interface.
+
+git log --oneline                # Verify that our new commit exists
+git status                       # Verify that the working tree is clean
+ls -la                           # Inspect our existing project structure
+
+# We now have a professional development interface connected to
+# our operating system, shell and Git repository.
+#
+# We have also installed Python development and debugging support,
+# but we have not configured the Python interpreter yet.
+#
+# NEXT CHAPTER: PYTHON INTERPRETER AND EXECUTION ARCHITECTURE

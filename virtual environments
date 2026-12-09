@@ -1,0 +1,164 @@
+# CHAPTER 5 — VIRTUAL ENVIRONMENTS
+# =================================================================
+
+# Previously, we installed Python 3.12.16 through Homebrew.
+# We also established our project directory, Git repository
+# and VS Code development interface.
+#
+# We now want to isolate the dependencies of our RAG application
+# from other Python applications installed on our Mac.
+
+cd ~/Projects/bond-setup-rag      # Enter our existing project directory
+pwd                              # Verify our current working directory
+
+# Python includes a standard library module called venv.
+# We use it to create an isolated Python environment.
+
+python3.12 -m venv .venv          # Create our project-specific environment
+
+ls -la                           # Verify that .venv has been created
+ls -la .venv                     # Inspect the environment's internal structure
+
+# Our virtual environment contains:
+#
+# bin/           — Python executable, pip and activation scripts
+# lib/           — Environment-specific Python libraries
+# pyvenv.cfg     — Configuration linking to the base interpreter
+
+cat .venv/pyvenv.cfg              # Inspect the environment configuration
+
+# The configuration should indicate:
+#
+# include-system-site-packages = false
+#
+# This prevents our environment from automatically inheriting
+# external libraries installed in the base Python environment.
+
+# Before activating the environment, we examine our existing
+# executable resolution and shell configuration.
+
+which python3                    # Locate Python before activation
+echo $PATH                       # Inspect the current executable search path
+
+# We now activate our virtual environment.
+# The activation script modifies the current shell session.
+
+source .venv/bin/activate         # Activate our project-specific environment
+
+# Our shell prompt should now begin with (.venv).
+#
+# Activation places .venv/bin at the beginning of PATH.
+# This causes the shell to prioritise our environment's executables.
+
+which python                     # Locate our environment-specific Python
+python --version                 # Verify Python remains version 3.12.16
+echo $PATH                       # Observe the modified search path
+echo $VIRTUAL_ENV                # Display the active environment location
+
+# We now investigate the Python runtime internally.
+# The sys module exposes information about the running interpreter.
+
+python -c "import sys; print(sys.executable)"
+                                 # Identify the running Python executable
+
+python -c "import sys; print(sys.prefix)"
+                                 # Identify the active environment directory
+
+python -c "import sys; print(sys.base_prefix)"
+                                 # Identify the underlying Python installation
+
+python -c "import sys; print(sys.prefix != sys.base_prefix)"
+                                 # Verify that we are inside a virtual environment
+
+# Expected result: True.
+#
+# Our virtual environment uses the underlying Python installation
+# but maintains its own external library dependencies.
+
+python -c "import sys; print('\n'.join(sys.path))"
+                                 # Inspect Python's module search locations
+
+# We should now see our environment-specific site-packages directory:
+#
+# .venv/lib/python3.12/site-packages/
+#
+# This is where our external AI libraries will be installed.
+
+# Next, we configure VS Code to use our virtual environment.
+#
+# Inside VS Code:
+# 1. Press Command + Shift + P.
+# 2. Select Python: Select Interpreter.
+# 3. Select .venv/bin/python.
+#
+# We are replacing our previous interpreter selection with the
+# project-specific interpreter.
+
+python hello.py                  # Execute our existing diagnostic program
+
+# The executable reported by hello.py should now point inside .venv.
+#
+# We also run hello.py using VS Code's Run Python File button
+# and verify that it uses the same environment.
+
+# Activation is convenient, but not strictly necessary.
+# We can also invoke the virtual environment's interpreter directly.
+
+.venv/bin/python hello.py         # Execute using the explicit interpreter path
+
+# Earlier, we configured Git to exclude the .venv directory.
+# We now verify that the exclusion rule works.
+
+git check-ignore -v .venv/pyvenv.cfg
+                                 # Identify the matching Git exclusion rule
+
+git status                       # Confirm .venv is not an untracked directory
+
+# Virtual environments are machine-specific and reproducible.
+# We therefore do not commit them to Git.
+#
+# Eventually, we will commit a dependency specification instead.
+# Other developers can use it to recreate their own environments.
+
+# Finally, we demonstrate that activation is reversible.
+
+deactivate                       # Restore the previous shell environment
+echo $PATH                       # Inspect PATH after deactivation
+which python3                    # Locate Python outside our environment
+
+source .venv/bin/activate         # Reactivate the project environment
+which python                     # Verify that project Python is selected
+
+# We leave our virtual environment active so that future package
+# installations are directed into our project-specific environment.
+
+
+# CURRENT PROJECT STRUCTURE
+# =================================================================
+#
+# bond-setup-rag/
+# ├── .git/          Version control infrastructure
+# ├── .venv/         Isolated Python environment (ignored by Git)
+# ├── .gitignore     Version control exclusion rules
+# ├── README.md      Application documentation
+# └── hello.py       Python runtime diagnostic program
+#
+#
+# CURRENT INFRASTRUCTURE
+# =================================================================
+#
+# macOS      — Operating system
+# Zsh        — Command-line shell
+# Homebrew   — System-level package manager
+# Git        — Version control
+# VS Code    — Integrated development environment
+# Python     — Application execution runtime
+# venv       — Project-specific dependency isolation
+#
+# We now have an isolated development environment in which
+# we can safely install our AI application dependencies.
+#
+# We have not yet installed external AI libraries.
+#
+# NEXT CHAPTER: PIP AND DEPENDENCY MANAGEMENT
+# =================================================================

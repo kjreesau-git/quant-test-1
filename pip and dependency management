@@ -1,0 +1,46 @@
+# CHAPTER 6 — PIP AND DEPENDENCY MANAGEMENT
+# ================================================================
+
+# We have already created an isolated Python environment.
+# We now install external libraries required by our application.
+
+cd ~/Projects/bond-setup-rag       # Enter our project directory
+source .venv/bin/activate          # Activate our isolated environment
+which python                       # Verify the selected interpreter
+python -m pip --version            # Verify pip and its installation location
+
+# We install our first two direct dependencies.
+# pip automatically resolves their transitive dependencies.
+
+python -m pip install openai python-dotenv
+
+# openai        — Communicates with AI model APIs
+# python-dotenv — Loads environment configuration
+
+python -m pip list                 # List installed packages and versions
+python -m pip check                # Check for dependency conflicts
+
+# Verify that Python can successfully import our installed libraries.
+
+python -c "import openai, dotenv; print('Imports successful')"
+
+# We record the installed package versions so that other developers
+# can reproduce our Python package environment.
+
+python -m pip freeze > requirements.txt
+                                   # Generate our dependency specification
+
+cat requirements.txt               # Inspect recorded package versions
+
+# In the future, a developer can recreate these dependencies using:
+#
+# python -m pip install -r requirements.txt
+#
+# This is why we share requirements.txt rather than .venv itself.
+
+git status                         # Inspect project changes
+git add requirements.txt           # Stage our dependency specification
+git commit -m "Establish initial application dependencies"
+
+# Whenever we install additional packages in future chapters,
+# we will update requirements.txt accordingly.

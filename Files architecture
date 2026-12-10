@@ -1,0 +1,52 @@
+Setting up files for project architecture
+
+# CHAPTER 7 — PROJECT ARCHITECTURE
+# ================================================================
+
+# Our Python environment and dependencies are established.
+# We now organise our application into separate components.
+
+cd ~/Projects/bond-setup-rag     # Enter our project directory
+source .venv/bin/activate       # Activate our Python environment
+
+mkdir -p app data/private tests # Create our application directories
+
+touch app/__init__.py           # Establish app as a Python package
+touch app/main.py               # Create our application entry point
+
+touch data/.gitkeep tests/.gitkeep
+                                # Allow Git to preserve empty directories
+
+touch .env .env.example         # Create configuration files
+
+# .env contains private configuration.
+# .env.example provides a shareable configuration template.
+#
+# We now open app/main.py in VS Code and write:
+#
+# def main():
+#     print("Bond Setup RAG Assistant is running")
+#
+# if __name__ == "__main__":
+#     main()
+
+python -m app.main              # Execute our application's main module
+
+# We verify that our private files are excluded from Git.
+
+git check-ignore -v .env data/private/
+git status                      # Inspect our new project files
+
+# We record our application structure in version control.
+
+git add app/ data/.gitkeep tests/.gitkeep .env.example
+git commit -m "Establish application architecture"
+
+git status                      # Verify repository state
+ls -la                          # Inspect our project structure
+
+# We now have a modular application structure.
+# Future functionality will be developed inside app/ rather
+# than placing all our code inside a single Python file.
+#
+# NEXT CHAPTER: APIs, HTTP AND LLM COMMUNICATION

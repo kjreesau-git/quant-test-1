@@ -49,4 +49,52 @@ ls -la                          # Inspect our project structure
 # Future functionality will be developed inside app/ rather
 # than placing all our code inside a single Python file.
 #
+# CHAPTER 7 — FINAL REPOSITORY CLEANUP
+# ================================================================
+
+# After committing our application structure, we discovered that
+# some files from previous chapters remained untracked.
+
+git status                       # Identify outstanding project changes
+
+# We decided to exclude local VS Code settings because they may
+# contain machine-specific configurations.
+
+echo ".vscode/" >> .gitignore   # Add VS Code settings to exclusion rules
+
+# However, our Python diagnostic program and dependency specification
+# are legitimate project files that should be version-controlled.
+
+git add .gitignore hello.py requirements.txt
+                                # Stage the outstanding project files
+
+git commit -m "Record runtime diagnostics and dependencies"
+                                # Record these files in Git
+
+git status                      # Inspect the remaining changes
+
+# Git subsequently identified README.md as modified but not staged.
+#
+# Unlike an untracked file, a modified file is already known to Git
+# but its current contents differ from the last committed version.
+
+git diff README.md              # Review the changes to our documentation
+git add README.md               # Stage the changes if intentional
+git commit -m "Update project documentation"
+                                # Record the updated documentation
+
+git status                      # Verify that the working tree is clean
+
+# EXPECTED RESULT:
+# On branch main
+# nothing to commit, working tree clean
+#
+# We have now brought our version history up to date.
+# All intended project files are tracked, while private configuration,
+# virtual environments and local editor settings remain excluded.
+#
+# A clean working tree does not mean the application is error-free.
+# It means there are no outstanding non-ignored changes to commit.
+#
 # NEXT CHAPTER: APIs, HTTP AND LLM COMMUNICATION
+# ================================================================

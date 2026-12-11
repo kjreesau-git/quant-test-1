@@ -1,0 +1,83 @@
+# CHAPTER 8 — APIs, HTTP AND LLM COMMUNICATION
+# ================================================================
+
+# We have established our application architecture and installed
+# the OpenAI SDK and python-dotenv.
+#
+# We now want our local Python application to communicate with
+# an externally hosted large language model.
+
+cd ~/Projects/bond-setup-rag     # Navigate to our project
+source .venv/bin/activate       # Activate our Python environment
+
+python -m pip show openai python-dotenv
+                                # Verify our required libraries
+
+# We obtain a personal API key from:
+# https://platform.openai.com/api-keys
+#
+# We configure API billing separately from ChatGPT Plus.
+#
+# Inside .env, we store:
+#
+# OPENAI_API_KEY=our_actual_secret_key
+# CHAT_MODEL=gpt-6.2-astra
+#
+# Inside .env.example, we store:
+#
+# OPENAI_API_KEY=
+# CHAT_MODEL=gpt-6.2-astra
+#
+# This allows other developers to understand our configuration
+# requirements without exposing our credentials.
+
+git check-ignore -v .env        # Verify that secrets are excluded from Git
+
+# We create two new Python modules.
+
+touch app/config.py app/llm.py  # Create configuration and LLM modules
+
+# In VS Code, we implement:
+#
+# config.py — Loads environment variables from .env
+# llm.py    — Authenticates and communicates with the OpenAI API
+# main.py   — Receives the question and displays the answer
+#
+# We save all three files before executing the application.
+
+python -m app.main              # Launch our first LLM application
+
+# We enter a question about corporate bond security setup.
+#
+# Behind the scenes:
+#
+# 1. main.py receives our question.
+# 2. llm.py constructs an API request.
+# 3. The SDK sends an authenticated HTTPS request.
+# 4. OpenAI's servers execute the model.
+# 5. The SDK receives and parses the response.
+# 6. main.py displays the generated answer.
+#
+# Once successful, we record our progress in Git.
+
+git status                      # Inspect application changes
+
+git add app/config.py app/llm.py app/main.py .env.example
+                                # Stage source code and configuration template
+
+git diff --staged               # Review changes before committing
+
+git commit -m "Implement initial LLM integration"
+                                # Record our first AI integration
+
+git status                      # Verify repository state
+
+# We now have a modular, version-controlled Python application
+# capable of communicating with a remotely hosted LLM.
+#
+# No model weights are stored on our Mac.
+# No vector database has been introduced yet.
+# No document retrieval has been implemented yet.
+#
+# NEXT CHAPTER: DOCKER AND CONTAINERISATION
+# ================================================================

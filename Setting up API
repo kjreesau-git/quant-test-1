@@ -1,83 +1,308 @@
 # CHAPTER 8 — APIs, HTTP AND LLM COMMUNICATION
-# ================================================================
+# =================================================================
 
-# We have established our application architecture and installed
-# the OpenAI SDK and python-dotenv.
+# Our application architecture and Python dependencies are ready.
+# We now want to connect our local application to an external LLM.
 #
-# We now want our local Python application to communicate with
-# an externally hosted large language model.
+# The OpenAI SDK handles HTTPS requests, authentication and
+# response parsing on our behalf.
+
+
+# STEP 1 — PREPARE OUR DEVELOPMENT ENVIRONMENT
+# =================================================================
 
 cd ~/Projects/bond-setup-rag     # Navigate to our project
-source .venv/bin/activate       # Activate our Python environment
+source .venv/bin/activate       # Activate our virtual environment
+setopt interactivecomments      # Allow inline comments in Zsh
 
+which python                    # Verify our environment's interpreter
 python -m pip show openai python-dotenv
-                                # Verify our required libraries
+                                # Verify our required dependencies
 
-# We obtain a personal API key from:
+# If either library is missing, execute:
+# python -m pip install openai python-dotenv
+# python -m pip freeze > requirements.txt
+
+
+# STEP 2 — OBTAIN AN API KEY
+# =================================================================
+
+# Open the following website in your browser:
 # https://platform.openai.com/api-keys
 #
-# We configure API billing separately from ChatGPT Plus.
+# Create a new secret API key and copy it.
 #
-# Inside .env, we store:
+# Configure API billing if necessary:
+# https://platform.openai.com/settings/organization/billing/overview
 #
-# OPENAI_API_KEY=our_actual_secret_key
+# Our ChatGPT subscription does not cover API usage.
+# API requests are billed separately.
+#
+# Never expose the API key through Git, screenshots or shared code.
+
+
+# STEP 3 — CONFIGURE OUR ENVIRONMENT
+# =================================================================
+
+git check-ignore -v .env        # Verify that Git excludes our secrets
+
+# Open the existing .env file in VS Code.
+# Insert the following two lines, replacing the key placeholder:
+#
+# OPENAI_API_KEY=your_actual_api_key
 # CHAT_MODEL=gpt-6.2-astra
 #
-# Inside .env.example, we store:
+# Save the file using Command + S.
+#
+# Our .env file contains private application configuration.
+# Separating configuration from source code allows us to change
+# credentials or models without modifying our Python logic.
+
+# Next, open .env.example and insert the following:
 #
 # OPENAI_API_KEY=
 # CHAT_MODEL=gpt-6.2-astra
 #
-# This allows other developers to understand our configuration
-# requirements without exposing our credentials.
-
-git check-ignore -v .env        # Verify that secrets are excluded from Git
-
-# We create two new Python modules.
-
-touch app/config.py app/llm.py  # Create configuration and LLM modules
-
-# In VS Code, we implement:
+# Save the file.
 #
-# config.py — Loads environment variables from .env
-# llm.py    — Authenticates and communicates with the OpenAI API
-# main.py   — Receives the question and displays the answer
+# Unlike .env, this template can be shared through Git because
+# it does not contain any actual credentials.
+
+
+# STEP 4 — CREATE OUR CONFIGURATION MODULE
+# =================================================================
+
+touch app/config.py             # Create the configuration module
+
+# Open app/config.py in VS Code.
+# Paste the following Python code, without the comment prefixes:
 #
-# We save all three files before executing the application.
+# import os
+# from dotenv import load_dotenv
+#
+# load_dotenv()
+#
+# OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+# CHAT_MODEL = os.getenv("CHAT_MODEL")
+#
+# if not OPENAI_API_KEY:
+#     raise RuntimeError("OPENAI_API_KEY is missing")
+#
+# if not CHAT_MODEL:
+#     raise RuntimeError("CHAT_MODEL is missing")
+#
+# Save the file.
+#
+# WHAT THIS MODULE DOES:
+#
+# os          — Provides access to operating system information
+# load_dotenv — Loads .env values into process environment variables
+# os.getenv   — Retrieves an environment variable
+# raise       — Stops execution if essential configuration is missing
+#
+# We centralise configuration so that other application modules
+# can retrieve settings from one consistent location.
 
-python -m app.main              # Launch our first LLM application
+python -c "from app.config import CHAT_MODEL; print(CHAT_MODEL)"
+                                # Verify configuration without exposing the key
 
-# We enter a question about corporate bond security setup.
+# Expected output:
+# gpt-6.2-astra
+
+
+# STEP 5 — CREATE OUR LLM MODULE
+# =================================================================
+
+touch app/llm.py                # Create the LLM communication module
+
+# Open app/llm.py in VS Code.
+# Paste the following Python code, without the comment prefixes:
+#
+# from openai import OpenAI
+# from app.config import OPENAI_API_KEY, CHAT_MODEL
+#
+# client = OpenAI(api_key=OPENAI_API_KEY)
+#
+#
+# def ask_llm(question):
+#     response = client.responses.create(
+#         model=CHAT_MODEL,
+#         input=question,
+#         max_output_tokens=500
+#     )
+#
+#     return response.output_text
+#
+# Save the file.
+#
+# WHAT THIS MODULE DOES:
+#
+# OpenAI()           — Creates an authenticated API client
+# responses.create() — Sends a request to the remote model
+# model              — Specifies which LLM should process our request
+# input              — Supplies the question
+# max_output_tokens  — Limits generated tokens, including reasoning
+# output_text        — Extracts the generated textual response
+#
+# The SDK abstracts away the underlying HTTPS communication.
+# Our function receives a question and returns an answer.
+
+
+# STEP 6 — CONNECT OUR APPLICATION COMPONENTS
+# =================================================================
+
+# Open our existing app/main.py in VS Code.
+# Replace its entire contents with the following Python code,
+# without the comment prefixes:
+#
+# from app.llm import ask_llm
+#
+#
+# def main():
+#     question = input("Ask a question: ")
+#     answer = ask_llm(question)
+#     print(answer)
+#
+#
+# if __name__ == "__main__":
+#     main()
+#
+# Save the file.
+#
+# Our application is now divided into three responsibilities:
+#
+# main.py   — User interaction and application execution
+# llm.py    — Communication with the external LLM
+# config.py — Configuration and credential management
+#
+# This separation makes our application modular and maintainable.
+
+
+# STEP 7 — EXECUTE OUR FIRST LLM APPLICATION
+# =================================================================
+
+python -m app.main              # Launch our application
+
+# When prompted with "Ask a question:", enter:
+#
+# What fields are typically required to set up a five-year
+# fixed-coupon corporate bond?
+#
+# Enter the question on a single line and press Enter.
+#
+# EXPECTED BEHAVIOUR:
+# The application returns an AI-generated answer.
 #
 # Behind the scenes:
 #
 # 1. main.py receives our question.
-# 2. llm.py constructs an API request.
-# 3. The SDK sends an authenticated HTTPS request.
-# 4. OpenAI's servers execute the model.
-# 5. The SDK receives and parses the response.
-# 6. main.py displays the generated answer.
+# 2. main.py calls ask_llm() from llm.py.
+# 3. llm.py uses configuration obtained from config.py.
+# 4. The OpenAI SDK constructs an authenticated HTTPS request.
+# 5. OpenAI's servers process our question.
+# 6. The API returns a structured response.
+# 7. llm.py extracts the generated text.
+# 8. main.py displays the answer.
 #
-# Once successful, we record our progress in Git.
+# We have performed remote AI inference from our local application.
+#
+# No LLM weights have been downloaded onto our Mac.
+# The model runs remotely, while our application runs locally.
+#
+# IMPORTANT:
+# Use only fictional or public information during this exercise.
+# Do not submit confidential CC&L or proprietary Bloomberg data.
 
-git status                      # Inspect application changes
 
-git add app/config.py app/llm.py app/main.py .env.example
-                                # Stage source code and configuration template
+# STEP 8 — TROUBLESHOOTING
+# =================================================================
 
-git diff --staged               # Review changes before committing
+# If the application fails, identify the error before proceeding.
+#
+# ModuleNotFoundError:
+#   Incorrect Python environment or missing package.
+#
+# RuntimeError — OPENAI_API_KEY is missing:
+#   Check that .env exists, contains the key and has been saved.
+#
+# HTTP 401:
+#   Invalid or revoked API credentials.
+#
+# HTTP 403:
+#   Insufficient permissions.
+#
+# HTTP 404:
+#   Model unavailable or incorrect model identifier.
+#
+# HTTP 429:
+#   Insufficient API quota or rate limit exceeded.
+#
+# APIConnectionError:
+#   Network connection or communication failure.
+#
+# Empty or incomplete response:
+#   Inspect the response status and output token limit.
+#
+# Correct the issue and rerun python -m app.main.
+
+
+# STEP 9 — RECORD OUR IMPLEMENTATION IN GIT
+# =================================================================
+
+# Only proceed once our application successfully returns an answer.
+
+git check-ignore -v .env        # Reconfirm that our secrets are excluded
+git status                      # Inspect outstanding project changes
+
+git add app/config.py app/llm.py app/main.py .env.example requirements.txt
+                                # Stage application code and configuration template
+
+git diff --staged               # Review staged changes for correctness and secrets
 
 git commit -m "Implement initial LLM integration"
                                 # Record our first AI integration
 
-git status                      # Verify repository state
+git status                      # Verify that the working tree is clean
+git log --oneline               # Inspect our development history
 
-# We now have a modular, version-controlled Python application
-# capable of communicating with a remotely hosted LLM.
+
+# CURRENT PROJECT STRUCTURE
+# =================================================================
 #
-# No model weights are stored on our Mac.
-# No vector database has been introduced yet.
-# No document retrieval has been implemented yet.
+# bond-setup-rag/
+# ├── .git/
+# ├── .venv/
+# ├── app/
+# │   ├── __init__.py
+# │   ├── config.py      Loads application configuration
+# │   ├── llm.py         Communicates with the LLM
+# │   └── main.py        Application entry point
+# ├── data/
+# ├── tests/
+# ├── .env               Private credentials and configuration
+# ├── .env.example       Shareable configuration template
+# ├── .gitignore
+# ├── README.md
+# ├── hello.py
+# └── requirements.txt
+#
+#
+# WHAT WE HAVE ACCOMPLISHED
+# =================================================================
+#
+# 1. Understood APIs, HTTP and HTTPS.
+# 2. Established API authentication.
+# 3. Separated credentials from source code.
+# 4. Created a central configuration module.
+# 5. Implemented an LLM communication module.
+# 6. Connected multiple Python modules.
+# 7. Executed our first AI-powered application.
+# 8. Recorded our implementation in Git.
+#
+# Our application can now generate answers using an LLM.
+#
+# However, it is NOT yet a RAG application because it does not
+# retrieve information from our own documentation.
 #
 # NEXT CHAPTER: DOCKER AND CONTAINERISATION
-# ================================================================
+# =================================================================

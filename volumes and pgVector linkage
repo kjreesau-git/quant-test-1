@@ -1,0 +1,70 @@
+# STAGE 3 — PERSISTENT STORAGE AND CONFIGURATION
+
+# 1. Previously, our PostgreSQL container was operational.
+# However, deleting the container could leave its database contents behind.
+# We introduce a named volume to preserve and reuse our data.
+# We also move database credentials from compose.yaml into .env.
+
+# 2. Append to .env (retain existing OpenAI credentials):
+POSTGRES_USER=lab
+POSTGRES_PASSWORD=labpass
+POSTGRES_DB=bondlab
+
+# 3. Update compose.yaml:
+services:
+  database:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - bond_data:/var/lib/postgresql/data
+volumes:
+  bond_data:
+
+# environment: retrieves credentials from .env.
+# volumes: connects persistent storage to PostgreSQL's data directory.
+# The final volumes section declares the named volume.
+
+# 4. Recreate the container using the updated configuration.
+docker compose up -d
+# up: creates or updates containers defined in compose.yaml.
+# -d: runs containers in the background.
+
+# 5. Check whether the database is ready.
+docker compose exec database pg_isready -U lab -d bondlab
+# exec: executes a command inside the running container.
+# -U: specifies the database user.
+# -d: specifies the database name.
+
+# 6. Enable pgvector in the new database.
+docker compose exec database psql -U lab -d bondlab -c "CREATE EXTENSION IF NOT EXISTS vector;"
+# psql: PostgreSQL's command-line interface.
+# -c: executes the supplied SQL command.
+# Required because we switched to a new storage volume.
+
+# 7. Append to .env.example:
+POSTGRES_USER=lab
+POSTGRES_PASSWORD=
+POSTGRES_DB=bondlab
+# Documents required variables without exposing the password.
+
+# 8. Record our changes in Git.
+git add compose.yaml .env.example requirements.txt
+git commit -m "Configure persistent PostgreSQL and pgvector"
+# add: stages the specified files.
+# commit: records the staged changes.
+# -m: supplies the commit description.
+
+# OUTCOME:
+# PostgreSQL and pgvector are operational.
+# Database contents survive container deletion through a named volume.
+# Credentials are managed through .env.
+# Infrastructure configuration is version-controlled.
+# Existing database contents were not migrated to the new volume.
+
+# STAGE 3 COMPLETE, assuming all commands executed successfully.
+# NEXT: Document processing, embedding generation and storage.

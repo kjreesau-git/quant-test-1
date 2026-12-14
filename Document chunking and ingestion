@@ -1,0 +1,143 @@
+# STAGE 4 — DOCUMENT INGESTION
+
+# CONTEXT:
+# We have a working PostgreSQL database with pgvector.
+# However, our database is empty.
+# We need to populate it with documentation and embeddings.
+
+
+# STEP 1 — CREATE DOCUMENTATION
+
+mkdir -p data/documents
+
+# mkdir: creates a directory.
+# -p: creates missing parent directories if necessary.
+# We created corporate_bond_setup.txt inside this directory.
+
+
+# STEP 2 — LOAD AND CHUNK DOCUMENTATION
+# Created app/ingest.py.
+
+from pathlib import Path
+
+document_path = Path("data/documents/corporate_bond_setup.txt")
+document = document_path.read_text(encoding="utf-8")
+chunks = document.split("\n\n")
+
+# Path: identifies the file location.
+# read_text: reads the file into a Python string.
+# split: separates text wherever a blank line occurs.
+#
+# PROBLEM: Retrieving an entire document is inefficient.
+# SOLUTION: Split our document into four smaller chunks.
+
+
+# STEP 3 — GENERATE EMBEDDINGS
+# Created app/embeddings.py.
+
+from dotenv import load_dotenv
+from openai import OpenAI
+
+load_dotenv()
+client = OpenAI()
+
+def embed(text):
+    response = client.embeddings.create(
+        model="text-embedding-3-small",
+        input=text
+    )
+    return response.data[0].embedding
+
+# load_dotenv: loads variables from .env.
+# OpenAI(): initializes the API client using our API key.
+# embeddings.create: sends text to the embedding model.
+# response.data[0].embedding: extracts the resulting vector.
+#
+# PROBLEM: We need a numerical representation of text
+# to perform semantic similarity searches.
+# SOLUTION: Convert each chunk into a 1,536-dimensional vector.
+
+
+# STEP 4 — STORE CHUNKS AND EMBEDDINGS
+
+docker compose exec database psql -U lab -d bondlab
+
+# exec: executes a command inside the running container.
+# database: our Docker Compose service.
+# psql: PostgreSQL's command-line interface.
+# -U: database username.
+# -d: database name.
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+# PROBLEM: PostgreSQL did not recognize the VECTOR data type.
+# SOLUTION: Enable the pgvector extension in our database.
+
+CREATE TABLE document_chunks (
+    id SERIAL PRIMARY KEY,
+    content TEXT NOT NULL,
+    embedding VECTOR(1536) NOT NULL
+);
+
+# SERIAL: automatically generates numerical IDs.
+# PRIMARY KEY: uniquely identifies each row.
+# TEXT: stores the original document chunk.
+# VECTOR(1536): stores its embedding.
+# NOT NULL: prevents missing values.
+
+\q
+
+# Exits the PostgreSQL interface.
+
+
+# We then updated app/ingest.py to connect to PostgreSQL
+# and insert our chunks alongside their embeddings.
+
+from app.embeddings import embed
+import os
+import psycopg
+from pgvector.psycopg import register_vector
+
+with psycopg.connect(
+    host="localhost",
+    dbname=os.getenv("POSTGRES_DB"),
+    user=os.getenv("POSTGRES_USER"),
+    password=os.getenv("POSTGRES_PASSWORD")
+) as conn:
+    register_vector(conn)
+
+    for chunk in chunks:
+        conn.execute(
+            "INSERT INTO document_chunks (content, embedding) VALUES (%s, %s)",
+            (chunk, embed(chunk))
+        )
+
+# psycopg.connect: establishes a database connection.
+# localhost: PostgreSQL is accessible from our local machine.
+# os.getenv: retrieves credentials loaded from .env.
+# register_vector: enables pgvector type handling in Python.
+# for: iterates through our four document chunks.
+# embed(chunk): generates the embedding for each chunk.
+# INSERT INTO: inserts the text and vector into our table.
+# %s: placeholders for the supplied values.
+# with: commits successful transactions and closes the connection.
+
+python -m app.ingest
+
+# -m: runs ingest as a module within our app package.
+
+
+# VERIFY STORED DATA
+
+docker compose exec database psql -U lab -d bondlab -c "SELECT id, content, vector_dims(embedding) FROM document_chunks;"
+
+# -c: executes the supplied SQL command.
+# SELECT: retrieves records from our table.
+# vector_dims: returns the number of dimensions in each vector.
+
+# PROBLEM SOLVED:
+# Our previously empty database now contains four document
+# chunks, each paired with its 1,536-dimensional embedding.
+#
+# LIMITATION:
+# Running ingestion again will insert duplicate records.

@@ -1,0 +1,114 @@
+# STAGE 5 — SEMANTIC RETRIEVAL
+#
+# CONTEXT: PostgreSQL contains document chunks and their embeddings.
+# PROBLEM: We need to identify which chunks are relevant to a question.
+# SOLUTION: Compare question and document embeddings using cosine distance.
+
+
+# STEP 1 — EMBED THE QUESTION
+# Create app/retrieve.py
+
+from app.embeddings import embed  # Reuse our existing embedding function.
+
+question = "What fields are required to set up a corporate bond?"
+query_embedding = embed(question)  # Convert question into 1,536 numerical values.
+
+# Both questions and documents use the same embedding model,
+# allowing their vectors to be meaningfully compared.
+
+
+# STEP 2 — RETRIEVE RELEVANT DOCUMENT CHUNKS
+
+# Terminal commands:
+# python -m pip install numpy
+# Installs NumPy for handling numerical arrays.
+#
+# python -m pip freeze > requirements.txt
+# Updates our project's dependency list.
+
+
+# Continue app/retrieve.py:
+
+import os                                      # Access environment variables.
+import psycopg                                 # PostgreSQL communication library.
+from pgvector.psycopg import register_vector   # Import vector type adapter.
+import numpy as np                             # Handle numerical arrays.
+
+
+# Establish a connection to our existing PostgreSQL database.
+
+with psycopg.connect(
+    host="localhost",                          # Database accessible through Docker's exposed port.
+    dbname=os.getenv("POSTGRES_DB"),            # Database name from .env.
+    user=os.getenv("POSTGRES_USER"),            # Username from .env.
+    password=os.getenv("POSTGRES_PASSWORD")     # Password from .env.
+) as conn:                                     # Store the connection in conn.
+
+    # Teach psycopg how to translate NumPy arrays into
+    # PostgreSQL vectors and vice versa.
+
+    register_vector(conn)
+
+    # Send an SQL query through our established connection.
+
+    results = conn.execute(
+        """SELECT content FROM document_chunks
+           ORDER BY embedding <=> %s
+           LIMIT 2""",
+        (np.array(query_embedding),)
+    ).fetchall()
+
+    # SQL EXPLANATION:
+    #
+    # document_chunks: table created during Stage 4.
+    # content: column containing the original document text.
+    # embedding: column containing document vectors.
+    #
+    # SELECT content FROM document_chunks:
+    # Retrieve the original text rather than numerical vectors.
+    #
+    # <=> : pgvector's cosine distance operator.
+    # Cosine distance = 1 - cosine similarity.
+    # Smaller distance means greater similarity.
+    #
+    # ORDER BY embedding <=> %s:
+    # Compare every stored embedding against the question
+    # embedding and rank the closest matches first.
+    #
+    # LIMIT 2:
+    # Return only the two most similar document chunks.
+    # Two was chosen arbitrarily for this simple implementation.
+    #
+    # %s:
+    # Placeholder for our question embedding.
+    #
+    # np.array(query_embedding):
+    # Converts OpenAI's embedding list into a NumPy array.
+    #
+    # (np.array(query_embedding),):
+    # Wraps the array in a tuple containing one SQL parameter.
+    #
+    # fetchall():
+    # Collects the returned database rows into Python.
+
+    print(results)  # Display the two retrieved document chunks.
+
+# The 'with' block automatically closes the database connection.
+
+
+# EXECUTION — TERMINAL:
+# python -m app.retrieve
+# -m: executes retrieve.py as a module within the app package.
+
+
+# PROBLEM SOLVED:
+# OpenAI: converts the question into an embedding.
+# NumPy: formats the embedding for database compatibility.
+# psycopg: sends our SQL query to PostgreSQL.
+# register_vector: handles vector type conversion.
+# pgvector: calculates cosine distances.
+# PostgreSQL: ranks and returns the two closest document chunks.
+#
+# LIMITATION:
+# Semantic similarity does not guarantee factual relevance.
+# Alternatives include BM25, hybrid search and reranking.

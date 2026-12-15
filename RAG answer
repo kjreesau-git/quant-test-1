@@ -1,0 +1,180 @@
+# STAGE 6 — RAG ANSWER GENERATION
+#
+# CONTEXT:
+# We have a working LLM, a populated vector database,
+# and a mechanism for retrieving relevant document chunks.
+#
+# PROBLEM:
+# Our LLM receives the question but not the retrieved documentation.
+#
+# SOLUTION:
+# Connect our retrieval mechanism to our LLM.
+
+
+# STEP 1 — MAKE RETRIEVAL REUSABLE
+# Updated app/retrieve.py.
+
+from app.embeddings import embed
+import os
+import psycopg
+from pgvector.psycopg import register_vector
+import numpy as np
+
+def retrieve(question):
+    # Accept any question instead of a hardcoded one.
+
+    query_embedding = embed(question)
+    # Convert the question into a 1,536-dimensional vector.
+
+    with psycopg.connect(
+        host="localhost",
+        dbname=os.getenv("POSTGRES_DB"),
+        user=os.getenv("POSTGRES_USER"),
+        password=os.getenv("POSTGRES_PASSWORD")
+    ) as conn:
+        # Establish a connection to our PostgreSQL database.
+
+        register_vector(conn)
+        # Enable conversion between NumPy arrays and PostgreSQL vectors.
+
+        return conn.execute(
+            """SELECT content FROM document_chunks
+               ORDER BY embedding <=> %s
+               LIMIT 2""",
+            (np.array(query_embedding),)
+        ).fetchall()
+
+        # <=> calculates cosine distance.
+        # ORDER BY ranks the closest matches first.
+        # LIMIT 2 selects the two closest document chunks.
+        # fetchall() collects the database results.
+        # return makes these results available to the calling function.
+
+# WHAT CHANGED:
+# Previously, retrieve.py executed retrieval directly.
+# Now, retrieval only executes when retrieve(question) is called.
+# We did not change our underlying retrieval methodology.
+
+
+# STEP 2 — CONNECT RETRIEVAL TO THE LLM
+# Replaced app/main.py with the following:
+
+from app.llm import ask_llm
+from app.retrieve import retrieve
+
+# ask_llm: our existing function for communicating with the LLM.
+# retrieve: our function for retrieving relevant documentation.
+
+
+def main():
+
+    question = input("Ask a question: ")
+    # Accept a question typed by the user in the terminal.
+
+    results = retrieve(question)
+    # Retrieve the two most similar document chunks.
+    # PostgreSQL returns rows as tuples:
+    # [('First document chunk',), ('Second document chunk',)]
+
+    context = "\n\n".join(row[0] for row in results)
+    # row[0]: extract the text from each tuple.
+    # for row in results: iterate through the returned rows.
+    # join(): combine the extracted text into one string.
+    # \n\n: separate the chunks with blank lines.
+
+    prompt = f"""
+    Answer using only the provided documentation.
+    If information is missing, say so.
+
+    Documentation:
+    {context}
+
+    Question:
+    {question}
+    """
+
+    # f-string: inserts variables directly into a string.
+    # {context}: inserts the retrieved documentation.
+    # {question}: inserts the user's original question.
+    # Instructions tell the LLM to ground its answer in the
+    # documentation rather than rely on its general knowledge.
+
+    answer = ask_llm(prompt)
+    # Send the combined instructions, documentation and question
+    # to the LLM using our existing OpenAI integration.
+
+    print(answer)
+    # Display the generated answer in the terminal.
+
+
+if __name__ == "__main__":
+    main()
+
+# Executes main() when this module is run directly,
+# but not when it is imported into another Python module.
+
+
+# PROBLEMS ENCOUNTERED AND SOLVED
+
+# PROBLEM 1: Connection refused on port 5432.
+# PostgreSQL was inaccessible because Docker was not running.
+#
+# SOLUTION:
+# Open Docker Desktop and execute in the terminal:
+
+# docker compose up -d
+#
+# Starts our database container using compose.yaml.
+# Our named volume preserves the previously stored documentation.
+
+
+# PROBLEM 2: Incorrect indentation in retrieve.py.
+# Database connection was outside the retrieve() function.
+# Consequently, importing retrieve.py triggered database access.
+#
+# SOLUTION:
+# Move the connection and SQL query inside retrieve().
+# Retrieval now executes only when explicitly requested.
+
+
+# EXECUTION — TERMINAL
+
+# python -m app.main
+#
+# Runs our complete RAG application.
+
+
+# TEST RESULTS
+
+# Question: What is the first step to create the bond?
+#
+# Answer: The document does not specify how to create the bond.
+# The first validation step is to verify the security identifiers
+# against Bloomberg.
+#
+# Our assistant successfully retrieved documentation, generated
+# an answer and acknowledged missing information.
+# This is a successful initial test, not a guarantee of accuracy.
+
+
+# VERSION CONTROL — TERMINAL
+
+# git add app/ data/documents/ requirements.txt
+# Stages our application, documentation and dependencies.
+#
+# git commit -m "Implement end-to-end RAG assistant"
+# Records our completed implementation in Git.
+
+
+# PROBLEM SOLVED — COMPLETE RAG PIPELINE
+#
+# 1. User submits a question.
+# 2. OpenAI converts the question into an embedding.
+# 3. PostgreSQL retrieves the closest document chunks.
+# 4. Python combines the retrieved text with the question.
+# 5. The LLM generates an answer using the supplied context.
+# 6. Python displays the answer.
+#
+# This is Retrieval-Augmented Generation (RAG).
+# We supplement the LLM's existing knowledge with retrieved
+# documentation without retraining the underlying model.

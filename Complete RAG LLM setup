@@ -1,7 +1,14 @@
 # 1. DEVELOPMENT ENVIRONMENT
+# Run one command at a time in the Zsh terminal; stop if any command fails.
+# Copy each cat ... EOF block in full, including its final EOF on a line by itself.
+# quote> or dquote> means an unfinished quotation; Ctrl+C cancels it; re-enter the command.
+# heredoc> is expected while entering a cat block; finish with EOF. Never type prompt labels.
+# Python, YAML and SQL inside heredocs belong to their respective files/programs, not the shell.
+# Do not rerun file-creation blocks over existing work unless you intend to replace those files.
 
 # Terminal and project setup
-setopt interactivecomments                        # Zsh setting allowing inline comments beginning with #
+setopt interactivecomments
+# setopt enables Zsh options; interactivecomments makes # begin a comment in interactive commands.
 echo $SHELL                                       # echo displays a value; $ retrieves a variable; SHELL identifies our command interpreter
 echo $PATH                                        # PATH contains directories searched by the shell when locating executable programs
 cd ~                                              # cd = change directory; ~ represents our home directory
@@ -34,18 +41,28 @@ code .                                            # code launches VS Code; . rep
 # Cmd + Shift + P opens the Command Palette; Ctrl + ` opens the integrated terminal
 
 # Python and virtual environment
+# Repeat the following session setup whenever a new terminal opens or history is restored.
+setopt interactivecomments
+cd ~/Projects/bond-setup-rag-v2
+# If the prompt shows an active .venv, run deactivate first; if it shows (base), run conda deactivate.
+# conda deactivate exits the active Conda environment; repeat if another Conda environment remains active.
 python3.12 --version                              # Python is our application execution runtime; --version displays the installed version
 source ~/Projects/bond-setup-rag/.venv/bin/activate # source executes a script in the current shell; activate prioritizes our existing virtual environment in PATH
 which python                                      # which identifies the executable selected through PATH
 echo $VIRTUAL_ENV                                 # Displays the directory of the currently active virtual environment
+# Expected: both paths point to ~/Projects/bond-setup-rag/.venv (python ends in /bin/python).
+# Stop if either path points to Anaconda; do not install packages to compensate.
+# The explicit interpreter path below works even if a new terminal loses activation.
 # A virtual environment isolates project-specific Python libraries from the system's Python libraries
 # We reuse our original environment to avoid reinstalling dependencies
 # VS Code: Cmd + Shift + P → Python: Select Interpreter → select the original project's .venv/bin/python
 
 # Dependencies (external Python libraries)
-python -m pip show openai python-dotenv psycopg pgvector numpy  # -m executes a Python module; pip manages packages; show displays installed package information
-python -m pip check                               # Check whether installed packages have missing or incompatible dependencies
-python -m pip freeze > requirements.txt            # freeze lists installed packages and versions; > saves them for reproducibility
+~/Projects/bond-setup-rag/.venv/bin/python -c 'import openai, dotenv, psycopg, pgvector, numpy; print("Imports OK")'
+# -c executes Python code; import tests actual availability; expect Imports OK before continuing.
+~/Projects/bond-setup-rag/.venv/bin/python -m pip show openai python-dotenv psycopg pgvector numpy  # -m executes a Python module; pip manages packages; show displays installed package information
+~/Projects/bond-setup-rag/.venv/bin/python -m pip check                               # Check whether installed packages have missing or incompatible dependencies
+~/Projects/bond-setup-rag/.venv/bin/python -m pip freeze > requirements.txt            # freeze lists installed packages and versions; > saves them for reproducibility
 # openai = AI API communication; dotenv = configuration; psycopg = database communication; pgvector = vector adaptation; numpy = numerical arrays
 # For an independent environment: python3.12 -m venv .venv creates it; python -m pip install -r requirements.txt installs its dependencies
 
@@ -55,8 +72,10 @@ python -m pip freeze > requirements.txt            # freeze lists installed pack
 # Project architecture
 mkdir -p app data/documents data/private           # Separate application code, training documentation and confidential files
 touch app/__init__.py                             # touch creates an empty file if absent; __init__.py identifies app as a Python package
-touch .env .env.example                           # .env stores private configuration; .env.example documents required settings without secrets
-cp ~/Projects/bond-setup-rag/.env .env              # cp copies a file; reuse existing API credentials and model configuration
+touch .env.example                                # Create the shareable configuration template; .env will be copied separately
+cp -n ~/Projects/bond-setup-rag/.env .env           # cp copies files; -n avoids overwriting existing credentials
+# If .env already exists but is empty, manually copy the original settings in VS Code.
+chmod 600 .env                                    # chmod sets permissions; 600 grants only the owner read/write access
 git check-ignore -v .env                          # check-ignore tests Git exclusion; -v means verbose, displaying the matching exclusion rule
 code .env                                         # Open configuration in VS Code; ensure the following variables exist:
 # OPENAI_API_KEY=your_existing_key
@@ -65,6 +84,7 @@ code .env                                         # Open configuration in VS Cod
 # POSTGRES_PASSWORD=labpass
 # POSTGRES_DB=bondlab
 # KEY=VALUE defines an environment variable; configuration remains separate from application logic
+# Save .env (Cmd+S) before continuing; use your known working API model ID, not a literal placeholder.
 
 cat > .env.example <<'EOF'
 OPENAI_API_KEY=
@@ -78,13 +98,16 @@ EOF
 cat > app/config.py <<'EOF'
 import os                                         # import loads a Python module; os provides operating system and environment functionality
 from dotenv import load_dotenv                     # from selects a module; import retrieves a specific function from it
-load_dotenv()                                     # () calls a function; loads values from .env into process environment variables
+load_dotenv(override=True)                        # Loads .env; override=True prioritizes this project’s file over stale shell variables
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]       # [] retrieves a named environment variable; = assigns its value; raises an error if missing
 CHAT_MODEL = os.environ["CHAT_MODEL"]              # Retrieve the identifier of our configured generative language model
 POSTGRES_USER = os.environ["POSTGRES_USER"]         # Retrieve the database username
 POSTGRES_PASSWORD = os.environ["POSTGRES_PASSWORD"] # Retrieve the database password
 POSTGRES_DB = os.environ["POSTGRES_DB"]             # Retrieve the database name
 EOF
+
+~/Projects/bond-setup-rag/.venv/bin/python -c 'from app.config import CHAT_MODEL, POSTGRES_USER, POSTGRES_DB; print(CHAT_MODEL, POSTGRES_USER, POSTGRES_DB)'
+# Expect your model ID, lab and bondlab; KeyError means a missing or misspelled setting; never print the API key.
 
 # LLM communication module — app/llm.py
 cat > app/llm.py <<'EOF'
@@ -114,7 +137,7 @@ if __name__ == "__main__":                         # if tests a condition; == co
     main()                                        # Execute main() only when launching this module, not when importing it
 EOF
 
-python -m app.main                                # -m executes main.py as a module within app, ensuring package imports resolve correctly
+~/Projects/bond-setup-rag/.venv/bin/python -m app.main                                # -m executes main.py as a module within app, ensuring package imports resolve correctly
 # Test question: What fields are required to set up a corporate bond?
 # API = interface between software systems; SDK = library implementing communication; HTTPS = encrypted network protocol
 # Our application runs locally, but the language model runs remotely; API usage is billed separately from ChatGPT
@@ -126,7 +149,7 @@ python -m app.main                                # -m executes main.py as a mod
 open -a Docker                                    # open launches macOS applications; -a specifies an application name; Docker starts Docker Desktop
 export PATH="$HOME/.docker/bin:$PATH"              # export makes a variable available to child processes; $HOME is our home directory; : separates PATH entries
 docker --version                                  # docker invokes the container management software; --version displays its installed version
-docker info                                       # info requests information from Docker Engine, confirming that the underlying engine is operational
+docker info                                       # info requests information from Docker Engine; stop until Docker Desktop is ready
 docker compose version                            # compose manages services defined in configuration files; version verifies its availability
 
 # Creating image, container and volume
@@ -156,7 +179,10 @@ docker compose exec database pg_isready -U lab -d bondlab  # exec runs a command
 # Expected: accepting connections; if not, repeat after PostgreSQL finishes starting
 
 # Enable vector storage
-docker compose exec database psql -U lab -d bondlab -c "CREATE EXTENSION IF NOT EXISTS vector;"
+docker compose exec database psql -U lab -d bondlab -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+docker compose exec database psql -U lab -d bondlab -c 'SELECT extname FROM pg_extension;'
+# Expect vector in the output; stop if absent. -v ON_ERROR_STOP=1 makes psql stop on SQL errors.
+# The image contains extension files, but each database must activate the extension separately.
 # psql = PostgreSQL command-line client; -c executes supplied SQL; CREATE EXTENSION activates pgvector; IF NOT EXISTS avoids errors if already activated
 
 # Python-to-database connection — app/database.py
@@ -177,7 +203,9 @@ def connect():                                    # Define a reusable database c
     return conn                                   # Return the established database connection for other modules to use
 EOF
 
-python -c "from app.database import connect; c = connect(); print('Connected'); c.close()"  # -c executes inline Python; ; separates statements; close() releases the connection
+~/Projects/bond-setup-rag/.venv/bin/python -c 'from app.database import connect; c = connect(); print("Connected"); c.close()'
+# -c executes inline Python; semicolons separate Python statements; close() releases the connection.
+# Stop unless the output is Connected. Do not put pip or other terminal commands in database.py.
 
 
 # 4. DOCUMENT INGESTION
@@ -209,19 +237,19 @@ def embed(text):                                  # Define a function accepting 
 EOF
 # Embedding = numerical representation of semantic information; vector = ordered collection of numbers representing that information
 
-python -c "from app.embeddings import embed; print(len(embed('Corporate bond')))"  # len() counts elements in the returned vector; expected output: 1536
+~/Projects/bond-setup-rag/.venv/bin/python -c "from app.embeddings import embed; print(len(embed('Corporate bond')))"  # len() counts elements in the returned vector; expected output: 1536
 
 # Creating the database table
-docker compose exec database psql -U lab -d bondlab
+docker compose exec -T database psql -U lab -d bondlab -v ON_ERROR_STOP=1 <<'SQL'
 CREATE TABLE IF NOT EXISTS document_chunks (
     id SERIAL PRIMARY KEY,                        -- SERIAL generates sequential integers; PRIMARY KEY uniquely identifies each record
     content TEXT NOT NULL UNIQUE,                 -- TEXT stores strings; NOT NULL requires a value; UNIQUE prevents identical content being inserted twice
     embedding VECTOR(1536) NOT NULL               -- VECTOR(1536) requires a vector containing exactly 1,536 numerical dimensions
 );
-\d document_chunks
-\q
-# CREATE TABLE defines a table; parentheses contain column definitions; commas separate columns; ; terminates SQL statements
-# -- introduces SQL comments; \d describes a table; \q exits psql and returns to the Zsh terminal
+SQL
+docker compose exec database psql -U lab -d bondlab -c '\d document_chunks'
+# -T disables interactive terminal allocation; <<'SQL' sends literal SQL to psql until SQL appears alone.
+# CREATE TABLE defines columns; commas separate them; ; ends SQL; -- starts SQL comments; \d describes a table.
 
 # Loading, chunking, embedding and storing documentation — app/ingest.py
 cat > app/ingest.py <<'EOF'
@@ -232,10 +260,10 @@ import numpy as np                                # Import NumPy for numerical a
 
 def ingest():
     document = Path("data/documents/corporate_bond_setup.txt").read_text(encoding="utf-8")  # Read the specified file into a string using UTF-8 character encoding
-    chunks = document.strip().split("\n\n")         # strip() removes surrounding whitespace; \n represents a newline; split() divides text at blank lines
+    chunks = [c.strip() for c in document.split("\n\n") if c.strip()]         # split divides at blank lines; strip removes whitespace; if excludes empty chunks
     with connect() as conn:                        # with manages the connection lifecycle; as names the connection; successful exit commits changes and closes it
         for chunk in chunks:                      # for loops through every individual text chunk
-            vector = np.array(embed(chunk))        # Generate an embedding and convert its Python list into a NumPy array recognized by the pgvector adapter
+            vector = np.array(embed(chunk), dtype=np.float32)        # Generate an embedding and convert its Python list into a NumPy array recognized by the pgvector adapter
             conn.execute(                         # Send a parameterized SQL instruction to PostgreSQL
                 "INSERT INTO document_chunks (content, embedding) VALUES (%s, %s) ON CONFLICT (content) DO NOTHING",
                 (chunk, vector)                   # Tuple containing two values that safely replace the corresponding SQL %s placeholders
@@ -247,7 +275,7 @@ if __name__ == "__main__":
 EOF
 # INSERT INTO adds records; VALUES supplies column values; ON CONFLICT DO NOTHING skips duplicate content
 
-python -m app.ingest                               # Execute the ingestion module; generate and store embeddings for all four document chunks
+~/Projects/bond-setup-rag/.venv/bin/python -m app.ingest                               # Execute the ingestion module; generate and store embeddings for all four document chunks
 docker compose exec database psql -U lab -d bondlab -c "SELECT id, content, vector_dims(embedding) FROM document_chunks;"
 # SELECT retrieves specified columns; FROM identifies the table; vector_dims() counts vector dimensions; expect four records with 1536 dimensions each
 
@@ -261,7 +289,7 @@ from app.database import connect                   # Import our database connect
 import numpy as np                                # Import numerical array functionality
 
 def retrieve(question, top_k=2):                   # Define a retrieval function; top_k=2 is a default parameter specifying the number of results
-    query_embedding = np.array(embed(question))    # Convert the question into a numerical vector compatible with pgvector
+    query_embedding = np.array(embed(question), dtype=np.float32)    # Convert the question into a numerical vector compatible with pgvector
     with connect() as conn:                        # Establish a managed database connection
         results = conn.execute(                   # Execute our similarity search against the stored document vectors
             """SELECT content FROM document_chunks
@@ -278,7 +306,7 @@ EOF
 # <=> is pgvector's cosine distance operator (1 - cosine similarity); smaller distance indicates greater semantic similarity
 # ORDER BY sorts results from smallest distance upward; LIMIT restricts the number returned; %s represents a parameter supplied by psycopg
 
-python -m app.retrieve                             # Test retrieval independently before involving our generative language model
+~/Projects/bond-setup-rag/.venv/bin/python -m app.retrieve                             # Test retrieval independently before involving our generative language model
 # Test question: What coupon information is required?
 # Expected: two relevant document chunks, returned as a list of tuples
 # Example: [('First document chunk',), ('Second document chunk',)]
@@ -319,9 +347,9 @@ if __name__ == "__main__":
 EOF
 
 # Testing the RAG application
-python -m app.main                                # Test: What coupon information is required? Expect the three documented coupon fields
-python -m app.main                                # Test: How should security identifiers be validated? Expect validation against Bloomberg
-python -m app.main                                # Test: Who is the approval manager? Expect acknowledgement that information is missing
+~/Projects/bond-setup-rag/.venv/bin/python -m app.main                                # Test: What coupon information is required? Expect the three documented coupon fields
+~/Projects/bond-setup-rag/.venv/bin/python -m app.main                                # Test: How should security identifiers be validated? Expect validation against Bloomberg
+~/Projects/bond-setup-rag/.venv/bin/python -m app.main                                # Test: Who is the approval manager? Expect acknowledgement that information is missing
 
 # Version control
 git status                                        # Inspect all project modifications before recording our implementation
@@ -331,14 +359,13 @@ git commit -m "Implement end-to-end RAG assistant"  # Record the completed appli
 git log --oneline                                 # Verify that our commit was successfully recorded
 
 # Operating the application
-docker compose stop                               # Stop the database container without deleting its stored data
 docker compose up -d                              # Restart the database using its existing persistent volume
-python -m app.main                                # Run the completed application
+~/Projects/bond-setup-rag/.venv/bin/python -m app.main                                # Run the completed application
 # docker compose down removes containers and networks; named volumes survive unless -v is specified
 
 # Troubleshooting
 which python                                      # ModuleNotFoundError: verify that the correct virtual environment is active
-python -m pip check                               # Package errors: check dependency compatibility
+~/Projects/bond-setup-rag/.venv/bin/python -m pip check                               # Package errors: check dependency compatibility
 docker info                                       # Docker errors: confirm that Docker Engine is running
 docker compose ps                                 # Connection refused: check whether the database container is running
 docker compose logs --tail 30 database            # logs displays container output; --tail 30 limits output to the last 30 lines
